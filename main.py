@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from datetime import date
 
@@ -7,8 +8,25 @@ FILE = "expenses.json"
 def load_expenses():
     if not os.path.exists(FILE):
         return []
-    with open(FILE, "r") as f:
-        return json.load(f)
+    try:
+        with open(FILE, "r") as f:
+            expenses = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        print("Saved expense data could not be read. Starting with an empty list.")
+        return []
+    return expenses if isinstance(expenses, list) else []
+
+
+def valid_date(day):
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return False
+    return True
+
+
+def valid_amount(amount):
+    return math.isfinite(amount) and amount > 0
 
 def save_expenses(expenses):
     with open(FILE, "w") as f:
@@ -16,11 +34,20 @@ def save_expenses(expenses):
 
 def add_expense(expenses):
     day = input("Date (YYYY-MM-DD, blank for today): ").strip() or str(date.today())
+    if not valid_date(day):
+        print("Please enter the date as YYYY-MM-DD.")
+        return
     category = input("Category (Food, Transport, Study, Other): ").strip()
+    if not category:
+        print("Category cannot be empty.")
+        return
     try:
         amount = float(input("Amount: "))
     except ValueError:
         print("Please enter a valid amount.")
+        return
+    if not valid_amount(amount):
+        print("Amount must be greater than zero.")
         return
     note = input("Note: ").strip()
     expenses.append({"date": day, "category": category, "amount": amount, "note": note})
